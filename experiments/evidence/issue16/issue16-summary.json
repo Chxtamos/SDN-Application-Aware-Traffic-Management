@@ -1,0 +1,78 @@
+{
+  "suite": "issue15-suite-20261128T193236Z-eaeorog6",
+  "graphs": {
+    "http": "issue16-graphs/http-latency.png",
+    "udp": "issue16-graphs/udp-periodic.png",
+    "bulk": "issue16-graphs/bulk-throughput.png",
+    "path": [
+      "path-utilisation-bulk_compet.png",
+      "path-utilisation-changing_demand.png"
+    ]
+  },
+  "per_scenario": {
+    "light": {
+      "http_mean_ms": {
+        "baseline": 20.4,
+        "adaptive": 20.42
+      },
+      "http_p95_ms": {
+        "baseline": 20.5,
+        "adaptive": 20.72
+      },
+      "http_failures": {
+        "baseline": 0,
+        "adaptive": 0
+      },
+      "http_mean_delta_pct": 0.1,
+      "udp_loss_pct": {
+        "baseline": 0,
+        "adaptive": 0
+      }
+    },
+    "bulk-compet": {
+      "http_mean_ms": {
+        "baseline": 37.13,
+        "adaptive": 25.44
+      },
+      "http_p95_ms": {
+        "baseline": 51.22,
+        "adaptive": 31.5
+      },
+      "http_failures": {
+        "baseline": 0,
+        "adaptive": 0
+      },
+      "http_mean_delta_pct": -31.5,
+      "udp_loss_pct": {
+        "baseline": 0.042,
+        "adaptive": 0.157
+      }
+    },
+    "changing-demand": {
+      "http_mean_ms": {
+        "baseline": 25.68,
+        "adaptive": 30.24
+      },
+      "http_p95_ms": {
+        "baseline": 47.9,
+        "adaptive": 29.46
+      },
+      "http_failures": {
+        "baseline": 0,
+        "adaptive": 0
+      },
+      "http_mean_delta_pct": 17.8,
+      "udp_loss_pct": {
+        "baseline": 0.039,
+        "adaptive": 0.051
+      }
+    }
+  },
+  "notes": [
+    "Adaptive lowers bulk-compet HTTP mean 37.13 -> 25.44 ms and p95 51.22 -> 31.50 ms by offloading bulk to Path B under congestion.",
+    "Light is unchanged by adapting (20.40 vs 20.42 ms) - nothing to steer.",
+    "Periodic stays >= 7.6 Mbps and <= 0.16% loss in every run (SLA >= 5 Mbps, <= 1%).",
+    "Bulk keeps utilising remaining capacity in both modes (~87-96 Mbps sender).",
+    "No ACL violation: flow datapaths {1,2,4} in baseline, {1,2,3,4} in adaptive."
+  ]
+}
