@@ -1,0 +1,19 @@
+OFPST_PORT reply (OF1.3) (xid=0x2): 6 ports
+  port LOCAL: rx pkts=0, bytes=0, drop=0, errs=0, frame=0, over=0, crc=0
+           tx pkts=0, bytes=0, drop=0, errs=0, coll=0
+           duration=26.496s
+  port  4: rx pkts=8565, bytes=51373719, drop=0, errs=0, frame=0, over=0, crc=0
+           tx pkts=4221, bytes=283639, drop=0, errs=0, coll=0
+           duration=26.503s
+  port  1: rx pkts=250, bytes=24876, drop=0, errs=0, frame=0, over=0, crc=0
+           tx pkts=263, bytes=22943, drop=0, errs=0, coll=0
+           duration=26.505s
+  port  2: rx pkts=11813, bytes=781233, drop=0, errs=0, frame=0, over=0, crc=0
+           tx pkts=11997, bytes=134210830, drop=0, errs=0, coll=0
+           duration=26.503s
+  port  5: rx pkts=13231, bytes=94756130, drop=0, errs=0, frame=0, over=0, crc=0
+           tx pkts=7864, bytes=526080, drop=0, errs=0, coll=0
+           duration=26.505s
+  port  3: rx pkts=9, bytes=786, drop=0, errs=0, frame=0, over=0, crc=0
+           tx pkts=9553, bytes=11840225, drop=0, errs=0, coll=0
+           duration=26.507s

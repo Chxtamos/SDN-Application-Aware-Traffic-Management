@@ -1,0 +1,378 @@
+{
+  "scenario": "light",
+  "mode": "baseline",
+  "directory": "issue15-baseline-light-20261128T193236Z-vgg36xtv",
+  "configuration": {
+    "workloads": [
+      "http"
+    ],
+    "duration_s": 10,
+    "http_interval_s": 0.25,
+    "http_timeout_s": 2,
+    "udp_rate_pps": 800,
+    "udp_payload_bytes": 1200,
+    "udp_port": 5000,
+    "bulk_target_bps": 0,
+    "controller_port": 17656,
+    "qos": true,
+    "adaptive": false
+  },
+  "issues": [],
+  "harness_status": "ok",
+  "summary": {
+    "schema_version": 1,
+    "status": "ok",
+    "workloads": {
+      "http": {
+        "status": "ok",
+        "issues": [],
+        "observed": {
+          "http_requests": 40,
+          "http_failures": 0
+        },
+        "reported": {},
+        "calculated": {
+          "packet_loss_pct": null,
+          "one_way_latency_ms": null,
+          "http_response_time_ms": {
+            "count": 40,
+            "min": 18.569614,
+            "mean": 20.398359575,
+            "p95": 20.499348,
+            "max": 29.601277
+          }
+        },
+        "icmp_probe": {
+          "observed": {
+            "icmp_probes_sent": 3,
+            "icmp_echo_replies": 3
+          },
+          "reported": {
+            "icmp_rtt_ms": {
+              "min": 9.163,
+              "mean": 10.317,
+              "max": 12.177,
+              "mdev": 1.327
+            }
+          },
+          "calculated": {
+            "icmp_packet_loss_pct": 0.0
+          }
+        }
+      }
+    },
+    "issues": [],
+    "started_at_unix_ns": 1795894356994409050,
+    "ended_at_unix_ns": 1795894382936956140,
+    "controller_statistics": {
+      "port": {
+        "artifact": "sdn_stats.csv",
+        "observed": {
+          "rows": 420,
+          "datapath_ids": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "issues": [],
+        "calculated_in_controller": [
+          "util_pct"
+        ]
+      },
+      "flow": {
+        "artifact": "sdn_flows.csv",
+        "observed": {
+          "rows": 126,
+          "datapath_ids": [
+            1,
+            2,
+            4
+          ]
+        },
+        "issues": []
+      }
+    },
+    "processes": {
+      "preflight-bridges": {
+        "label": "preflight-bridges",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357035976660
+      },
+      "preflight-qos": {
+        "label": "preflight-qos",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357059397558
+      },
+      "preflight-queues": {
+        "label": "preflight-queues",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357084614724
+      },
+      "preflight-interfaces": {
+        "label": "preflight-interfaces",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357110616382
+      },
+      "preflight-processes": {
+        "label": "preflight-processes",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357139325544
+      },
+      "preflight-controller-port": {
+        "label": "preflight-controller-port",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357167470583
+      },
+      "controller-readiness-1": {
+        "label": "controller-readiness-1",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357209398680
+      },
+      "controller-readiness-2": {
+        "label": "controller-readiness-2",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357264699211
+      },
+      "controller-readiness-3": {
+        "label": "controller-readiness-3",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357320739266
+      },
+      "controller-readiness-4": {
+        "label": "controller-readiness-4",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357368696405
+      },
+      "controller-readiness-5": {
+        "label": "controller-readiness-5",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357399090883
+      },
+      "controller-readiness-6": {
+        "label": "controller-readiness-6",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357429492815
+      },
+      "controller-readiness-7": {
+        "label": "controller-readiness-7",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357459694765
+      },
+      "controller-readiness-8": {
+        "label": "controller-readiness-8",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357490146816
+      },
+      "controller-readiness-9": {
+        "label": "controller-readiness-9",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357520529904
+      },
+      "controller-readiness-10": {
+        "label": "controller-readiness-10",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357551363513
+      },
+      "controller-readiness-11": {
+        "label": "controller-readiness-11",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357600759689
+      },
+      "controller-readiness-12": {
+        "label": "controller-readiness-12",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894357646972869
+      },
+      "controller": {
+        "label": "controller",
+        "status": "stopped",
+        "returncode": -15,
+        "ended_at_unix_ns": 1795894382921400237
+      },
+      "before-s1-dump-ports": {
+        "label": "before-s1-dump-ports",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363033551083
+      },
+      "before-s1-dump-flows": {
+        "label": "before-s1-dump-flows",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363060250965
+      },
+      "before-s1-queue-stats": {
+        "label": "before-s1-queue-stats",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363087227176
+      },
+      "before-s2-dump-ports": {
+        "label": "before-s2-dump-ports",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363114305799
+      },
+      "before-s2-dump-flows": {
+        "label": "before-s2-dump-flows",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363141993457
+      },
+      "before-s2-queue-stats": {
+        "label": "before-s2-queue-stats",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363168891359
+      },
+      "before-s3-dump-ports": {
+        "label": "before-s3-dump-ports",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363197008295
+      },
+      "before-s3-dump-flows": {
+        "label": "before-s3-dump-flows",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363223837557
+      },
+      "before-s3-queue-stats": {
+        "label": "before-s3-queue-stats",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363250687034
+      },
+      "before-s4-dump-ports": {
+        "label": "before-s4-dump-ports",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363277960968
+      },
+      "before-s4-dump-flows": {
+        "label": "before-s4-dump-flows",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363305369468
+      },
+      "before-s4-queue-stats": {
+        "label": "before-s4-queue-stats",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894363332208567
+      },
+      "http": {
+        "label": "http",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894373655376845
+      },
+      "http-server": {
+        "label": "http-server",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381549338749
+      },
+      "after-s1-dump-ports": {
+        "label": "after-s1-dump-ports",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381575563742
+      },
+      "after-s1-dump-flows": {
+        "label": "after-s1-dump-flows",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381602462103
+      },
+      "after-s1-queue-stats": {
+        "label": "after-s1-queue-stats",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381629561970
+      },
+      "after-s2-dump-ports": {
+        "label": "after-s2-dump-ports",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381656451827
+      },
+      "after-s2-dump-flows": {
+        "label": "after-s2-dump-flows",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381692807562
+      },
+      "after-s2-queue-stats": {
+        "label": "after-s2-queue-stats",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381719939356
+      },
+      "after-s3-dump-ports": {
+        "label": "after-s3-dump-ports",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381747424291
+      },
+      "after-s3-dump-flows": {
+        "label": "after-s3-dump-flows",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381774686277
+      },
+      "after-s3-queue-stats": {
+        "label": "after-s3-queue-stats",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381801965091
+      },
+      "after-s4-dump-ports": {
+        "label": "after-s4-dump-ports",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381828975234
+      },
+      "after-s4-dump-flows": {
+        "label": "after-s4-dump-flows",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381854033226
+      },
+      "after-s4-queue-stats": {
+        "label": "after-s4-queue-stats",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894381876841308
+      },
+      "http-ping": {
+        "label": "http-ping",
+        "status": "ok",
+        "returncode": 0,
+        "ended_at_unix_ns": 1795894382311744020
+      }
+    }
+  },
+  "cleanup": "verified",
+  "status": "pass"
+}

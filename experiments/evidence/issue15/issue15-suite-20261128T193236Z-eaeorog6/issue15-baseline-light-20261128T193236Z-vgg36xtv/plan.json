@@ -1,0 +1,36 @@
+{
+  "http-server": {
+    "host": "web1",
+    "argv": [
+      "/usr/bin/python3",
+      "-B",
+      "-m",
+      "traffic",
+      "http-server",
+      "--duration",
+      "18"
+    ],
+    "timeout_s": 21,
+    "json": true
+  },
+  "http": {
+    "host": "student1",
+    "argv": [
+      "/usr/bin/python3",
+      "-B",
+      "-m",
+      "traffic",
+      "http",
+      "--source",
+      "10.0.10.1",
+      "--interval",
+      "0.25",
+      "--timeout",
+      "2",
+      "--duration",
+      "10"
+    ],
+    "timeout_s": 13,
+    "json": true
+  }
+}
