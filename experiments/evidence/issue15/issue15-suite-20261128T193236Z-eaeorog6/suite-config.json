@@ -1,0 +1,19 @@
+{
+  "revision": "f119095e29dc7c67c919ffeb55902617e5664842",
+  "environment": {
+    "mininet": "",
+    "ovs": "ovs-vsctl (Open vSwitch) 2.13.8",
+    "iperf3": "iperf 3.7 (cJSON 1.5.2)",
+    "python": "3.8.10",
+    "kernel": "5.15.0-139-generic",
+    "openflow": "1.3"
+  },
+  "cases": [
+    "light:baseline",
+    "light:adaptive",
+    "bulk-compet:baseline",
+    "bulk-compet:adaptive",
+    "changing-demand:baseline",
+    "changing-demand:adaptive"
+  ]
+}

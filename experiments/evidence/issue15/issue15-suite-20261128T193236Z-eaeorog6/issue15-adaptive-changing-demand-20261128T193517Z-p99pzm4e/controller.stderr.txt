@@ -1,0 +1,29 @@
+loading app /home/mininet/cpe494-final/controller/ryu_controller.py
+loading app ryu.controller.ofp_handler
+instantiating app /home/mininet/cpe494-final/controller/ryu_controller.py of RyuController
+[02:35:17] controller started: adaptive=True path=A
+instantiating app ryu.controller.ofp_handler of OFPHandler
+[02:35:18] switch connected: s4 (dpid=4)
+[02:35:18] switch connected: s1 (dpid=1)
+[02:35:18] switch connected: s3 (dpid=3)
+[02:35:18] switch connected: s2 (dpid=2)
+[02:35:23] ARP proxy: 10.0.20.1 -> gw 10.0.20.254 on s1
+[02:35:23] ARP proxy: 10.0.10.1 -> gw 10.0.10.254 on s1
+[02:35:23] ROUTE 10.0.20.1->10.0.40.30 (udp:5000) class=periodic path=A
+[02:35:23] ROUTE 10.0.10.1->10.0.40.10 (tcp:80) class=interactive path=A
+[02:35:25] ARP proxy: 10.0.40.10 -> gw 10.0.40.254 on s4
+[02:35:32] ARP proxy: 10.0.30.1 -> gw 10.0.30.254 on s1
+[02:35:32] ROUTE 10.0.30.1->10.0.40.20 (tcp:5201) class=bulk path=A
+[02:35:33] ARP proxy: 10.0.40.20 -> gw 10.0.40.254 on s4
+[02:35:37] ADAPTIVE: switch A -> B (util A=96% B=0%)
+[02:35:37] ADAPTIVE: now on path B, re-installed 3 active flow(s) (cooldown 10.0s)
+[02:35:37] RETURN 10.0.40.20[tcp:5201] -> 10.0.30.1 (fwd to controller, no drop)
+[02:35:37] RETURN 10.0.40.20[tcp:5201] -> 10.0.30.1 (fwd to controller, no drop)
+[02:35:37] RETURN 10.0.40.20[tcp:5201] -> 10.0.30.1 (fwd to controller, no drop)
+[02:35:49] ADAPTIVE: switch B -> A (util A=0% B=8%)
+[02:35:49] ADAPTIVE: now on path A, re-installed 3 active flow(s) (cooldown 10.0s)
+[02:35:57] ARP proxy: 10.0.20.1 -> gw 10.0.20.254 on s1
+[02:36:04] ROUTE 10.0.10.1->10.0.40.10 (icmp:0) class=other path=A
+[02:36:05] ROUTE 10.0.20.1->10.0.40.30 (icmp:0) class=other path=A
+[02:36:05] ARP proxy: 10.0.40.30 -> gw 10.0.40.254 on s4
+[02:36:05] ROUTE 10.0.30.1->10.0.40.20 (icmp:0) class=other path=A

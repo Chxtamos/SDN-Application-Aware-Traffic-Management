@@ -1,0 +1,9 @@
+OFPST_QUEUE reply (OF1.3) (xid=0x2): 8 queues
+  port 4 queue 0: bytes=461, pkts=5, errors=0, duration=48879748.3629967296s
+  port 4 queue 1: bytes=53760, pkts=640, errors=0, duration=48879748.3629967296s
+  port 4 queue 2: bytes=31606416, pkts=25448, errors=0, duration=48879748.3629967296s
+  port 4 queue 3: bytes=115886528, pkts=76564, errors=0, duration=48879748.3629967296s
+  port 5 queue 0: bytes=662, pkts=6, errors=0, duration=48879748.3629967296s
+  port 5 queue 1: bytes=0, pkts=0, errors=0, duration=48879748.3629967296s
+  port 5 queue 2: bytes=0, pkts=0, errors=0, duration=48879748.3629967296s
+  port 5 queue 3: bytes=0, pkts=0, errors=0, duration=48879748.3629967296s
