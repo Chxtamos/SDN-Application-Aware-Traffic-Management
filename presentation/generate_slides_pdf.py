@@ -7,7 +7,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.lib.enums import TA_LEFT, TA_CENTER
 from reportlab.platypus import (SimpleDocTemplate, Paragraph, Table, TableStyle,
-                                  PageBreak, Image, Spacer)
+                                  PageBreak, Image, Spacer, Preformatted)
 from reportlab.lib.utils import ImageReader as _IR
 
 BULLET = "\u2022"
@@ -41,7 +41,8 @@ def styles():
     body = ParagraphStyle("B", parent=BODY, fontName="Helvetica", fontSize=15,
                           leading=21, alignment=TA_LEFT, spaceAfter=4)
     bullet = ParagraphStyle("U", parent=body, leftIndent=18, bulletIndent=6, spaceAfter=3)
-    return title, sub, head, body, bullet
+    code = ParagraphStyle("C", parent=BODY, fontName="Courier", fontSize=9, leading=11, leftIndent=8, backColor=colors.HexColor("#f4f4f4"), borderPadding=4, spaceBefore=4, spaceAfter=6)
+    return title, sub, head, body, bullet, code
 
 
 def split_row(line):
@@ -89,7 +90,7 @@ def make_table(header, rows, body):
 
 
 def main():
-    title, sub, head, body, bullet = styles()
+    title, sub, head, body, bullet, code_style = styles()
     doc = SimpleDocTemplate(str(OUT), pagesize=landscape(A4),
                             leftMargin=2 * cm, rightMargin=2 * cm,
                             topMargin=1.6 * cm, bottomMargin=1.6 * cm,
@@ -101,6 +102,8 @@ def main():
     pending_subs = []
     in_title_mode = False
     skip_next_hr = False
+    in_code = False
+    codebuf = []
     for raw in lines + ["__END__"]:
         line = raw.strip()
         if first and line.startswith("# "):
@@ -111,6 +114,9 @@ def main():
         if in_title_mode:
             if line.startswith("### "):
                 pending_subs.append(line[4:])
+                continue
+            if line and line != "---":
+                pending_subs.append(line)
                 continue
             if line == "---" or not line:
                 # flush title slide with title + any ### subtitle lines
@@ -130,6 +136,17 @@ def main():
                 pending_subs = []
                 skip_next_hr = True
                 continue
+        if in_code:
+            if line == "```":
+                story.append(Preformatted(chr(10).join(codebuf), code_style))
+                in_code = False
+                codebuf = []
+                continue
+            codebuf.append(raw)
+            continue
+        if line == "```":
+            in_code = True
+            continue
         if line == "---" or line == "__END__":
             if th is not None:
                 story.append(make_table(th, rows, body))
@@ -147,7 +164,7 @@ def main():
             continue
         if line[:1] == "|" and "|" in line[1:]:
             p = split_row(line)
-            if (set(p[0]) <= set("-: ")) or ("---" in p[0]):
+            if all(c and set(c) <= set("-: ") for c in p):
                 continue
             if th is None:
                 th = p
