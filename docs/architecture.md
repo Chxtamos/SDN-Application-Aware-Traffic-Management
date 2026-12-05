@@ -9,7 +9,13 @@ flows into policy decisions, and how those decisions are enforced. It is the blu
 referenced by the controller (Issue #7–#10), monitoring (Issue #8) and QoS (Issue #11)
 implementation issues.
 
----
+![Full System Architecture — three layers with components, data/control flows and tool versions](architecture-diagram.png)
+
+*Plate: System architecture (Issue #19, 20% rubric deliverable). Regenerate with
+`docs/generate_architecture_diagram.py`. Three layers: Application & Evaluation,
+Control Plane (Ryu 4.34 / OpenFlow 1.3), and Data Plane (Mininet 2.3.1b4 / OVS 2.13.8).
+Policy path `PacketIn -> Classify -> ACL -> Route/Queue -> FlowMod`; monitoring loop
+`PORT_STATS/FLOW_STATS -> raw counters -> util_pct -> Hysteresis -> FlowMod`.*
 
 ## 1. Components
 
