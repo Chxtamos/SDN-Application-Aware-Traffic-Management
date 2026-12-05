@@ -15,7 +15,7 @@ implementation issues.
 `docs/generate_architecture_diagram.py`. Three layers: Application & Evaluation,
 Control Plane (Ryu 4.34 / OpenFlow 1.3), and Data Plane (Mininet 2.3.1b4 / OVS 2.13.8).
 Policy path `PacketIn -> Classify -> ACL -> Route/Queue -> FlowMod`; monitoring loop
-`PORT_STATS/FLOW_STATS -> raw counters -> util_pct -> Hysteresis -> FlowMod`.
+`PORT_STATS/FLOW_STATS -> raw counters -> util_pct -> Hysteresis -> FlowMod`.*
 
 ## 1. Components
 
