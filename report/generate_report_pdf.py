@@ -14,8 +14,19 @@ MD = ROOT / "report" / "CPE494_SDN_Final_Report.md"
 OUT = ROOT / "report" / "CPE494_SDN_Final_Report.pdf"
 BODY = getSampleStyleSheet()["BodyText"].clone("Body2")
 
+BULLET = "\u2022"
+
+
 def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def inline(s):
+    import re as _re
+    t = esc(s)
+    t = _re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    t = _re.sub(chr(96) + r"([^" + chr(96) + "]+)" + chr(96), r"<font face='Courier'>\1</font>", t)
+    return t
 
 def st():
     title = ParagraphStyle("T", parent=BODY, fontName="Helvetica-Bold", fontSize=20,
@@ -39,9 +50,9 @@ def split_row(line):
     return [p.strip() for p in line.strip().strip("|").split("|")]
 
 def make_table(header, rows, body):
-    data = [[Paragraph(esc(c), body) for c in header]]
+    data = [[Paragraph(inline(c), body) for c in header]]
     for r in rows:
-        data.append([Paragraph(esc(c), body) for c in r])
+        data.append([Paragraph(inline(c), body) for c in r])
     t = Table(data, repeatRows=1, hAlign="LEFT")
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1a1a5e")),
@@ -78,14 +89,16 @@ def main():
             in_code = True
             continue
         if not first and line.startswith("# "):
-            story.append(Paragraph(esc(line[2:]), title)); first = True; continue
+            story.append(Paragraph(inline(line[2:]), title)); first = True; continue
         if line.startswith("## "):
-            story.append(Spacer(1, 6)); story.append(Paragraph(esc(line[3:]), h1)); continue
+            story.append(Spacer(1, 6)); story.append(Paragraph(inline(line[3:]), h1)); continue
         if line.startswith("### "):
-            story.append(Paragraph(esc(line[4:]), h2)); continue
+            story.append(Paragraph(inline(line[4:]), h2)); continue
+        if line == "---":
+            continue
         if line.startswith("|") and "|" in line[1:]:
             parts = split_row(line)
-            if th is None and (set(parts[0]) <= set("-: ") or "---" in parts[0]):
+            if all(c and set(c) <= set("-: ") for c in parts):
                 continue
             if th is None:
                 th = parts; rows = []
@@ -98,17 +111,23 @@ def main():
         if not line:
             continue
         if line.startswith("- "):
-            story.append(Paragraph(esc(line[2:]), bullet, bulletText="bullet"))
+            story.append(Paragraph(inline(line[2:]), bullet, bulletText=BULLET))
         elif line.startswith("![") and line.rfind(")") >= 0:
             start = line.find("(") + 1; end = line.rfind(")")
             rel = line[start:end]
             img_path = ROOT / rel
             if img_path.exists():
                 img = Image(str(img_path))
-                img.drawWidth = 12 * cm; img.drawHeight = 7 * cm
+                try:
+                    from reportlab.lib.utils import ImageReader as _IR
+                    iw, ih = _IR(str(img_path)).getSize()
+                    sc = min((12.0 * cm) / iw, (7.0 * cm) / ih, 1.0)
+                    img.drawWidth = iw * sc; img.drawHeight = ih * sc
+                except Exception:
+                    img.drawWidth = 12 * cm; img.drawHeight = 6 * cm
                 story.append(Spacer(1, 8)); story.append(img)
         else:
-            story.append(Paragraph(esc(line), body))
+            story.append(Paragraph(inline(line), body))
     if th is not None:
         story.append(make_table(th, rows, body))
     doc.build(story)
