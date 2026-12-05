@@ -6,9 +6,10 @@ from reportlab.lib.pagesizes import landscape, A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.lib.enums import TA_LEFT, TA_CENTER
-from reportlab.platypus import (SimpleDocTemplate, Paragraph, Table, TableStyle, PageBreak, Image)
+from reportlab.platypus import (SimpleDocTemplate, Paragraph, Table, TableStyle,
+                                  PageBreak, Image, Spacer)
 from reportlab.lib.utils import ImageReader as _IR
-from reportlab.platypus import Image
+
 BULLET = "\u2022"
 TICK = chr(96)
 
@@ -16,10 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 MD = ROOT / "presentation" / "slides.md"
 OUT = ROOT / "presentation" / "CPE494_SDN_Slides.pdf"
 BODY = getSampleStyleSheet()["BodyText"].clone("Body2")
-
-
-BULLET = "\u2022"
-TICK = chr(96)
 
 
 def esc(s):
@@ -54,20 +51,23 @@ def split_row(line):
 def add_image(story, rel):
     path = ROOT / rel
     if not path.exists():
-        return
+        alt = (MD.parent / rel).resolve()
+        if alt.exists():
+            path = alt
+        else:
+            return
     img = Image(str(path))
     try:
         iw, ih = _IR(str(path)).getSize()
         if iw and ih:
-            sc = min((12.0 * cm) / iw, (6.0 * cm) / ih, 1.0)
+            sc = min((20.0 * cm) / iw, (10.5 * cm) / ih, 1.0)
             img.drawWidth = iw * sc
             img.drawHeight = ih * sc
     except Exception:
-        img.drawWidth = 12 * cm
-        img.drawHeight = 6 * cm
+        img.drawWidth = 18 * cm
+        img.drawHeight = 9 * cm
     story.append(Spacer(1, 6))
     story.append(img)
-
 
 def make_table(header, rows, body):
     data = [[Paragraph(inline(c), body) for c in header]]

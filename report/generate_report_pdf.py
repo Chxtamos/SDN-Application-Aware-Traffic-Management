@@ -94,9 +94,11 @@ def main():
             story.append(Spacer(1, 6)); story.append(Paragraph(inline(line[3:]), h1)); continue
         if line.startswith("### "):
             story.append(Paragraph(inline(line[4:]), h2)); continue
+        if line == "---":
+            continue
         if line.startswith("|") and "|" in line[1:]:
             parts = split_row(line)
-            if (set(parts[0]) <= set("-: ")) or ("---" in parts[0]):
+            if all(c and set(c) <= set("-: ") for c in parts):
                 continue
             if th is None:
                 th = parts; rows = []
@@ -116,13 +118,13 @@ def main():
             img_path = ROOT / rel
             if img_path.exists():
                 img = Image(str(img_path))
-                from reportlab.lib.utils import ImageReader as _IR
-            try:
-                iw, ih = _IR(str(img_path)).getSize()
-                sc = min((12.0*cm)/iw, (7.0*cm)/ih, 1.0)
-                img.drawWidth = iw * sc; img.drawHeight = ih * sc
-            except Exception:
-                img.drawWidth = 12 * cm; img.drawHeight = 6 * cm
+                try:
+                    from reportlab.lib.utils import ImageReader as _IR
+                    iw, ih = _IR(str(img_path)).getSize()
+                    sc = min((12.0 * cm) / iw, (7.0 * cm) / ih, 1.0)
+                    img.drawWidth = iw * sc; img.drawHeight = ih * sc
+                except Exception:
+                    img.drawWidth = 12 * cm; img.drawHeight = 6 * cm
                 story.append(Spacer(1, 8)); story.append(img)
         else:
             story.append(Paragraph(inline(line), body))
