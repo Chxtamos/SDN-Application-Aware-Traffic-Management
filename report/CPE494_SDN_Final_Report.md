@@ -84,6 +84,10 @@ subnet (docs/topology.md decision A). ARP proxy answers gateway ARP with the edg
 installed on a single chosen path so the physical loop is never a forwarding loop.
 simple_switch_13 is unsuitable (floods, cannot route across /24).
 
+![System Architecture](docs/architecture-diagram.png)
+
+*Three-layer system architecture with components, data/control flows and tool versions (Issue #19).*
+
 ---
 
 ## 3. Topology, IP and port mapping
@@ -101,9 +105,8 @@ Diamond of four OVS switches, two equal paths (docs/topology.md):
 
 - s1 ingress (sources), s2/s3 transit (A/B), s4 egress (services). OVS, OF1.3, 100 Mbps.
 - Path A = s1-s2-s4, Path B = s1-s3-s4; default A, adaptive moves to B under congestion.
-![Topology Diagram](docs/topology-diagram.png)
 
-![System Architecture](docs/architecture-diagram.png)
+![Topology Diagram](docs/topology-diagram.png)
 
 | Link | Path | Capacity |
 |---|---|---|
@@ -346,7 +349,11 @@ exact retransmit counts are environment-specific; the relative baseline-vs-adapt
 behaviour is the finding. Each scenario:mode was run once in a single pass suite (Issue
 #15); more runs would strengthen statistics. HTTP response time bundles service handling
 with network delay (not a pure one-way delay). Access policy is verified but not
-stress-tested at controller-reload boundaries in the final evaluation.
+stress-tested at controller-reload boundaries in the final evaluation. Per-class path
+splitting - steering only the Bulk class onto a separate path - is a possible design
+extension but is not implemented: the controller moves ALL active flows together on a
+single global path and relies on the per-class QoS queues for differentiation (documented
+as a design trade-off / future work).
 
 ---
 ## 11. Reproducibility

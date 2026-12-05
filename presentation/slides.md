@@ -34,23 +34,33 @@
 | Option | Verdict |
 |---|---|
 | QoS only | Rejected (single link, no second path) |
-| Hybrid = Adaptive routing + QoS | **Chosen** |
+| Hybrid = Adaptive routing + QoS | Chosen |
 
-Adaptive steering between two equal paths adds a spatial degree of freedom that
-QoS alone cannot provide.
+Adaptive steering between two equal paths adds a path as a degree of freedom that
+QoS alone cannot provide. Per-class QoS queues differentiate on the active path.
 
 ---
 
-## Architecture (3-layer system diagram)  
-![System Architecture](../docs/architecture-diagram.png)
+## Architecture
+
+- Single OpenFlow 1.3 Ryu controller.
+- Classify -> ACL -> route -> QoS -> adaptive reroute.
+- ARP proxy + edge MAC rewrite for cross-subnet L3.
+- Monitoring polls port/flow stats every 1 s.
+
+![System Architecture](docs/architecture-diagram.png)
 
 ---
 
 ## Topology - diamond, two equal paths
 
-    PATH A: s1 - s2 - s4
-    PATH B: s1 - s3 - s4
-    All links 100 Mbps, OVS OpenFlow 1.3
+```
+PATH A: s1 - s2 - s4
+PATH B: s1 - s3 - s4
+All links 100 Mbps, OVS OpenFlow 1.3
+```
+
+![Topology Diagram](docs/topology-diagram.png)
 
 - s1 ingress (sources), s4 egress (services)
 - Default Path A; adaptive moves load to B under congestion
@@ -77,22 +87,12 @@ QoS alone cannot provide.
 
 ---
 
-## Architecture
-
-- Single OpenFlow 1.3 Ryu controller.
-- Classify -> ACL -> route -> QoS -> adaptive reroute.
-- ARP proxy + edge MAC rewrite for cross-subnet L3.
-- Monitoring polls port/flow stats every 1 s.
-
----
-
 ## Controller - classification and routing
 
 - Interactive: TCP 80/443 to web1.
 - Periodic: UDP 5000-5100/SNMP to iot1.
 - Bulk: TCP 20/21/22, 5201 to file1.
-- Baseline: fixed L3 rules on Path A, loop-free,
-  edge MAC rewrite (eth_type=0x0800).
+- Baseline: fixed L3 rules on Path A, loop-free, edge MAC rewrite.
 
 ---
 
@@ -101,13 +101,13 @@ QoS alone cannot provide.
 - Sample utilisation every 1 s.
 - Enter congestion >= 80%, clear <= 45%.
 - 3 consecutive samples, then 10 s cooldown.
-- Re-install flows on the new path to avoid flapping.
+- On a switch, ALL active flows move together to the new path (single global path).
 
 ---
 
 ## Access policy (ACL, default-deny)
 
-| Source \ Target | web1 | file1 | iot1 |
+| Source Target | web1 | file1 | iot1 |
 |---|---|---|---|
 | Student | ALLOW | DENY | DENY |
 | Staff | ALLOW | ALLOW | ALLOW ro |
@@ -119,7 +119,7 @@ High-priority rules above steering, so rerouting cannot bypass policy.
 
 ## QoS design
 
-Linux-htb queues on both paths:
+Linux-htb queues on both paths (s1 and s4):
 
 | Queue | Class | Min | Priority |
 |---|---|---|---|
@@ -147,17 +147,19 @@ Reproducible harness; fresh Mininet + Ryu per run.
 
 ## Results - HTTP latency (SLA <= 50 ms p95)
 
-| Scenario | mode | mean | p95 |
+| Scenario | mode | mean (ms) | p95 (ms) |
 |---|---|---|---|
+| light | baseline | 20.40 | 20.50 |
+| light | adaptive | 20.42 | 20.72 |
 | bulk-compet | baseline | 37.13 | 51.22 |
-| bulk-compet | adaptive | **25.44** | **31.50** |
-
-![HTTP latency](../experiments/evidence/issue16/issue16-graphs/http-latency.png)
+| bulk-compet | adaptive | 25.44 | 31.50 |
 | changing-demand | baseline | 25.68 | 47.90 |
-| changing-demand | adaptive | 30.24 | **29.46** |
+| changing-demand | adaptive | 30.24 | 29.46 |
 
-Adaptive lowers interactive latency under bulk contention (~31% mean) by moving ALL flows
-to the fresh Path B; per-class QoS (Interactive > Periodic > Bulk) protects latency there.
+Adaptive lowers interactive latency under bulk contention (~31% mean) by moving ALL
+flows to the fresh Path B where per-class QoS protects latency.
+
+![HTTP latency baseline vs adaptive](experiments/evidence/issue16/issue16-graphs/http-latency.png)
 
 ---
 
@@ -168,13 +170,25 @@ to the fresh Path B; per-class QoS (Interactive > Periodic > Bulk) protects late
 - Adaptive A->B under load, B->A on release, no ping-pong.
 - No ACL violation on either path.
 
+![UDP periodic loss/goodput](experiments/evidence/issue16/issue16-graphs/udp-periodic.png)
+
+![Bulk throughput](experiments/evidence/issue16/issue16-graphs/bulk-throughput.png)
+
+---
+
+## Path utilisation (adaptive)
+
+![Path utilisation changing-demand](experiments/evidence/issue16/issue16-graphs/path-utilisation-changing_demand.png)
+
+![Path utilisation bulk-compet](experiments/evidence/issue16/issue16-graphs/path-utilisation-bulk_compet.png)
+
 ---
 
 ## Trade-offs
 
-- Adaptive benefits: better p95, lower contented latency.
-- Cost: small hand-over tail + bulk TCP retransmits.
-- Fair: Interactive/Periodic protected at bulk expense (intended order).
+- Adaptive benefits: better p95, lower contended latency.
+- Cost: small hand-over transient + bulk TCP retransmits; cold-start outlier at t=0.
+- Fair: QoS prioritizes Interactive/Periodic over Bulk (intended order).
 - Stable: hysteresis + cooldown prevent oscillation.
 
 ---
@@ -183,8 +197,8 @@ to the fresh Path B; per-class QoS (Interactive > Periodic > Bulk) protects late
 
 - Mininet emulation (100 Mbps emulated); absolute numbers env-specific.
 - One run per scenario:mode in the pass suite.
-- HTTP response time is not pure one-way delay.
-- ACL verified, not stress-tested across reload in final eval.
+- HTTP response time bundles service handling with network delay.
+- Per-class path splitting (steer only Bulk to a separate path) is Future Work.
 
 ---
 
