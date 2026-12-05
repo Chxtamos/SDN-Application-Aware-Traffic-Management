@@ -97,28 +97,47 @@ def main():
     lines = MD.read_text(encoding="utf-8").splitlines()
     story, first = [], True
     th, rows = None, []
+    pending_title = None
+    pending_subs = []
+    in_title_mode = False
+    skip_next_hr = False
     for raw in lines + ["__END__"]:
         line = raw.strip()
         if first and line.startswith("# "):
-            sub_text = "CPE494 SDN - Topic 1 Final Presentation"
-            t = [[Paragraph(inline(line[2:]), title)]]
-            t.append([Paragraph(esc(sub_text), sub)])
-            tb = Table(t)
-            tb.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#1a1a5e")),
-                ("TOPPADDING", (0, 0), (-1, -1), 45),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 45),
-            ]))
-            story.append(tb)
-            story.append(PageBreak())
+            pending_title = line[2:]
             first = False
+            in_title_mode = True
             continue
+        if in_title_mode:
+            if line.startswith("### "):
+                pending_subs.append(line[4:])
+                continue
+            if line == "---" or not line:
+                # flush title slide with title + any ### subtitle lines
+                t = [[Paragraph(inline(pending_title), title)]]
+                for subline in (pending_subs or ["CPE494 SDN - Topic 1 Final Presentation"]):
+                    t.append([Paragraph(esc(subline), sub)])
+                tb = Table(t)
+                tb.setStyle(TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#1a1a5e")),
+                    ("TOPPADDING", (0, 0), (-1, -1), 40),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 40),
+                ]))
+                story.append(tb)
+                story.append(PageBreak())
+                in_title_mode = False
+                pending_title = None
+                pending_subs = []
+                skip_next_hr = True
+                continue
         if line == "---" or line == "__END__":
             if th is not None:
                 story.append(make_table(th, rows, body))
                 th, rows = None, []
             if line == "---":
-                story.append(PageBreak())
+                if not skip_next_hr:
+                    story.append(PageBreak())
+                skip_next_hr = False
             continue
         if line.startswith("## "):
             if th is not None:

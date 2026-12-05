@@ -147,7 +147,7 @@ def draw_http(rows, graph_dir):
     ax.set_xticks(list(x)); ax.set_xticklabels(labels, rotation=10)
     ax.set_ylabel("HTTP response time (ms)")
     ax.set_title("Interactive class: HTTP latency, baseline vs adaptive")
-    ax.legend(fontsize=7, loc="lower right"); ax.grid(axis="y", alpha=.3)
+    ax.legend(fontsize=7, loc="upper left", bbox_to_anchor=(0.0, 1.15), ncol=4); ax.set_ylim(0, 62); ax.grid(axis="y", alpha=.3)
     fig.tight_layout(); fig.savefig(graph_dir / "http-latency.png", dpi=150); plt.close(fig)
 
 def draw_udp(rows, graph_dir):
@@ -166,13 +166,14 @@ def draw_udp(rows, graph_dir):
     ax1.axhline(1, color="black", ls=":", lw=1)
     ax1.text(-0.4, 1.05, "SLA 1%", va="bottom", fontsize=8)
     ax2 = ax1.twinx()
-    ax2.scatter([i - w/2 for i in x], gb, marker="s", color="blue", zorder=3, label="baseline goodput")
-    ax2.scatter([i + w/2 for i in x], ga, marker="o", color="purple", zorder=3, label="adaptive goodput")
-    ax2.set_ylabel("UDP goodput (Mbps)"); ax2.set_ylim(0, 10)
+    # UDP is not run in the light scenario; omit its zero goodput markers
+    ax2.scatter([i - w/2 for i in x if i > 0], [gb[i] for i in x if i > 0], marker="s", color="blue", zorder=3, label="baseline goodput")
+    ax2.scatter([i + w/2 for i in x if i > 0], [ga[i] for i in x if i > 0], marker="o", color="purple", zorder=3, label="adaptive goodput")
+    ax2.set_ylabel("UDP goodput (Mbps)"); ax2.set_ylim(-0.6, 10)
     ax1.set_xticks(list(x)); ax1.set_xticklabels(labels, rotation=10)
     ax1.set_title("Periodic class: UDP loss and goodput, baseline vs adaptive")
     h1, l1 = ax1.get_legend_handles_labels(); h2, l2 = ax2.get_legend_handles_labels()
-    ax1.legend(h1+h2, l1+l2, fontsize=7, loc="lower left")
+    ax1.legend(h1+h2, l1+l2, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, 1.10), ncol=4)
     ax1.grid(axis="y", alpha=.3)
     fig.tight_layout(); fig.savefig(graph_dir / "udp-periodic.png", dpi=150); plt.close(fig)
 
