@@ -108,3 +108,7 @@ Every ALLOWED forward flow must have a matching **return flow** installed (rever
 ## 8. Cross-references
 - Topology/subnets: `docs/topology.md` (Issue #3)
 - Classification/QoS: `docs/requirements-slacls.md` (Issue #1), `docs/architecture.md` (Issue #2)
+
+> **L4 scope note (Issue #20):** Staff (`ro`) and Management (`rw`) on `iot1` share the same
+> OpenFlow L4 UDP rule (`5000-5100`, `161/162`). The ro/rw label expresses intended access, not a
+> distinct L4 data-plane policy - L7 DPI is out of scope, so both roles are allowed by the same rule.

@@ -1,6 +1,5 @@
 # Application-Aware Traffic Management on OpenFlow 1.3
-### CPE494 SDN - Topic 1 Final Presentation
-Team of 3 members
+### CPE494 SDN - Topic 1 Final Presentation - Group [number] (3 members)
 
 ---
 
@@ -39,6 +38,11 @@ Team of 3 members
 
 Adaptive steering between two equal paths adds a spatial degree of freedom that
 QoS alone cannot provide.
+
+---
+
+## Architecture (3-layer system diagram)  
+![System Architecture](../docs/architecture-diagram.png)
 
 ---
 
@@ -147,10 +151,13 @@ Reproducible harness; fresh Mininet + Ryu per run.
 |---|---|---|---|
 | bulk-compet | baseline | 37.13 | 51.22 |
 | bulk-compet | adaptive | **25.44** | **31.50** |
+
+![HTTP latency](../experiments/evidence/issue16/issue16-graphs/http-latency.png)
 | changing-demand | baseline | 25.68 | 47.90 |
 | changing-demand | adaptive | 30.24 | **29.46** |
 
-Adaptive lowers interactive latency under bulk contention (~31% mean).
+Adaptive lowers interactive latency under bulk contention (~31% mean) by moving ALL flows
+to the fresh Path B; per-class QoS (Interactive > Periodic > Bulk) protects latency there.
 
 ---
 
