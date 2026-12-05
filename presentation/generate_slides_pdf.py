@@ -6,7 +6,11 @@ from reportlab.lib.pagesizes import landscape, A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.lib.enums import TA_LEFT, TA_CENTER
-from reportlab.platypus import (SimpleDocTemplate, Paragraph, Table, TableStyle, PageBreak)
+from reportlab.platypus import (SimpleDocTemplate, Paragraph, Table, TableStyle, PageBreak, Image)
+from reportlab.lib.utils import ImageReader as _IR
+from reportlab.platypus import Image
+BULLET = "\u2022"
+TICK = chr(96)
 
 ROOT = Path(__file__).resolve().parents[1]
 MD = ROOT / "presentation" / "slides.md"
@@ -14,8 +18,20 @@ OUT = ROOT / "presentation" / "CPE494_SDN_Slides.pdf"
 BODY = getSampleStyleSheet()["BodyText"].clone("Body2")
 
 
+BULLET = "\u2022"
+TICK = chr(96)
+
+
 def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def inline(s):
+    import re as _re
+    t = esc(s)
+    t = _re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    t = _re.sub(TICK + r"([^" + TICK + "]+)" + TICK, r"<font face='Courier'>\1</font>", t)
+    return t
 
 
 def styles():
@@ -35,10 +51,28 @@ def split_row(line):
     return [p.strip() for p in line.strip().strip("|").split("|")]
 
 
+def add_image(story, rel):
+    path = ROOT / rel
+    if not path.exists():
+        return
+    img = Image(str(path))
+    try:
+        iw, ih = _IR(str(path)).getSize()
+        if iw and ih:
+            sc = min((12.0 * cm) / iw, (6.0 * cm) / ih, 1.0)
+            img.drawWidth = iw * sc
+            img.drawHeight = ih * sc
+    except Exception:
+        img.drawWidth = 12 * cm
+        img.drawHeight = 6 * cm
+    story.append(Spacer(1, 6))
+    story.append(img)
+
+
 def make_table(header, rows, body):
-    data = [[Paragraph(esc(c), body) for c in header]]
+    data = [[Paragraph(inline(c), body) for c in header]]
     for r in rows:
-        data.append([Paragraph(esc(c), body) for c in r])
+        data.append([Paragraph(inline(c), body) for c in r])
     t = Table(data, repeatRows=1, hAlign="LEFT")
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1a1a5e")),
@@ -66,8 +100,9 @@ def main():
     for raw in lines + ["__END__"]:
         line = raw.strip()
         if first and line.startswith("# "):
-            t = [[Paragraph(esc(line[2:]), title)]]
-            t.append([Paragraph(esc("Application-Aware Traffic Management - Final Presentation"), sub)])
+            sub_text = "CPE494 SDN - Topic 1 Final Presentation"
+            t = [[Paragraph(inline(line[2:]), title)]]
+            t.append([Paragraph(esc(sub_text), sub)])
             tb = Table(t)
             tb.setStyle(TableStyle([
                 ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#1a1a5e")),
@@ -89,11 +124,11 @@ def main():
             if th is not None:
                 story.append(make_table(th, rows, body))
                 th, rows = None, []
-            story.append(Paragraph(esc(line[3:]), head))
+            story.append(Paragraph(inline(line[3:]), head))
             continue
         if line[:1] == "|" and "|" in line[1:]:
             p = split_row(line)
-            if th is None and (set(p[0]) <= set("-: ") or "---" in p[0]):
+            if (set(p[0]) <= set("-: ")) or ("---" in p[0]):
                 continue
             if th is None:
                 th = p
@@ -107,9 +142,12 @@ def main():
         if not line:
             continue
         if line[:2] == "- ":
-            story.append(Paragraph(esc(line[2:]), bullet, bulletText="bull"))
+            story.append(Paragraph(inline(line[2:]), bullet, bulletText=BULLET))
+        elif line[:2] == "![" and line.rfind(")") >= 0:
+            a = line.find("(") + 1; b = line.rfind(")")
+            add_image(story, line[a:b])
         else:
-            story.append(Paragraph(esc(line), body))
+            story.append(Paragraph(inline(line), body))
     if th is not None:
         story.append(make_table(th, rows, body))
     doc.build(story)

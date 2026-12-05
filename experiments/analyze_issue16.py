@@ -91,9 +91,12 @@ def bulk_stats(summary):
 
 
 def parse_util(case):
-    """Return (secs, utilA[], utilB[]) from sdn_stats.csv using the path column."""
+    """Aggregate active-path utilisation from sdn_stats.csv using (dpid, port)."""
     if not case["stats"].exists():
         return None
+    # (dpid, port) pairs that belong to each transit path (host ports excluded)
+    A_LINKS = {(1, 4), (2, 1), (2, 2), (4, 4)}
+    B_LINKS = {(1, 5), (3, 1), (3, 2), (4, 5)}
     rows = []
     for line in case["stats"].read_text(encoding="utf-8", errors="replace").splitlines():
         if not line.strip():
@@ -104,74 +107,74 @@ def parse_util(case):
         try:
             ts, dpid, port = int(parts[0]), int(parts[1]), int(parts[2])
             util = float(parts[6])
-            path = parts[7].strip() if len(parts) > 7 else "A"
         except (ValueError, IndexError):
             continue
-        if port == 4294967294:
+        if port == 4294967294:   # LOCAL / OFPP_CONTROLLER pseudo-port
             continue
-        rows.append((ts, dpid, util, path))
+        rows.append((ts, dpid, port, util))
     if not rows:
         return None
     t0 = rows[0][0]
     timeline = {}
-    for ts, dpid, util, path in rows:
+    for ts, dpid, port, util in rows:
+        if (dpid, port) not in A_LINKS and (dpid, port) not in B_LINKS:
+            continue
         t = ts - t0
-        key = "A" if path == "A" else "B"
+        key = "A" if (dpid, port) in A_LINKS else "B"
         timeline.setdefault(t, {"A": [], "B": []})[key].append(util)
     secs = sorted(timeline)
     utilA = [max(timeline[t]["A"]) if timeline[t]["A"] else 0 for t in secs]
     utilB = [max(timeline[t]["B"]) if timeline[t]["B"] else 0 for t in secs]
     return secs, utilA, utilB
 
-
 def draw_http(rows, graph_dir):
     labels = list(SCENARIOS)
     mean_b, mean_a, p95_b, p95_a = [], [], [], []
-    for s in SCENARIOS:
-        hb = http_stats(rows[s]["baseline"]["summary"])
-        ha = http_stats(rows[s]["adaptive"]["summary"])
+    for sc in SCENARIOS:
+        hb = http_stats(rows[sc]["baseline"]["summary"])
+        ha = http_stats(rows[sc]["adaptive"]["summary"])
         mean_b.append(hb["mean"] or 0); mean_a.append(ha["mean"] or 0)
         p95_b.append(hb["p95"] or 0); p95_a.append(ha["p95"] or 0)
-    x = range(len(labels)); w = .36
+    x = range(len(labels)); w = .32
     fig, ax = plt.subplots(figsize=(8, 4.4))
-    ax.bar([i - w/2 for i in x], mean_b, w, label="baseline mean", alpha=.9)
-    ax.bar([i + w/2 for i in x], mean_a, w, label="adaptive mean", alpha=.9)
-    ax.plot([i - w/2 for i in x], p95_b, "s--", color="darkred", label="baseline p95")
-    ax.plot([i + w/2 for i in x], p95_a, "o--", color="darkgreen", label="adaptive p95")
+    ax.bar([i - w/2 for i in x], mean_b, w, label="baseline mean", color="#4c72b0", alpha=.9)
+    ax.bar([i + w/2 for i in x], mean_a, w, label="adaptive mean", color="#dd8452", alpha=.9)
+    # p95 as markers only (no dashed connector lines across discrete scenarios)
+    ax.scatter([i - w/2 for i in x], p95_b, marker="s", color="darkred", zorder=3, label="baseline p95")
+    ax.scatter([i + w/2 for i in x], p95_a, marker="o", color="darkgreen", zorder=3, label="adaptive p95")
     ax.axhline(50, color="black", ls=":", lw=1)
-    ax.text(x[-1], 50, "SLA 50 ms", va="bottom", fontsize=8)
+    ax.text(len(labels)-0.5, 51, "SLA 50 ms", va="bottom", fontsize=8)
     ax.set_xticks(list(x)); ax.set_xticklabels(labels, rotation=10)
     ax.set_ylabel("HTTP response time (ms)")
     ax.set_title("Interactive class: HTTP latency, baseline vs adaptive")
-    ax.legend(fontsize=8); ax.grid(axis="y", alpha=.3)
+    ax.legend(fontsize=7, loc="upper left"); ax.grid(axis="y", alpha=.3)
     fig.tight_layout(); fig.savefig(graph_dir / "http-latency.png", dpi=150); plt.close(fig)
-
 
 def draw_udp(rows, graph_dir):
     labels = list(SCENARIOS)
     loss_b, loss_a, gb, ga = [], [], [], []
-    for s in SCENARIOS:
-        ub = udp_stats(rows[s]["baseline"]["summary"])
-        ua = udp_stats(rows[s]["adaptive"]["summary"])
+    for sc in SCENARIOS:
+        ub = udp_stats(rows[sc]["baseline"]["summary"])
+        ua = udp_stats(rows[sc]["adaptive"]["summary"])
         loss_b.append(ub["loss_pct"] or 0); loss_a.append(ua["loss_pct"] or 0)
         gb.append((ub["goodput_bps"] or 0)/1e6); ga.append((ua["goodput_bps"] or 0)/1e6)
-    x = range(len(labels)); w = .36
+    x = range(len(labels)); w = .32
     fig, ax1 = plt.subplots(figsize=(8, 4.2))
     ax1.bar([i - w/2 for i in x], loss_b, w, label="baseline loss", color="tab:red", alpha=.9)
     ax1.bar([i + w/2 for i in x], loss_a, w, label="adaptive loss", color="tab:orange", alpha=.9)
     ax1.set_ylabel("UDP loss (%)"); ax1.set_yscale("log")
-    ax1.axhline(1, color="black", ls=":", lw=1); ax1.text(x[0], 1, "SLA 1%", va="bottom", fontsize=8)
+    ax1.axhline(1, color="black", ls=":", lw=1)
+    ax1.text(len(labels)-0.5, 1.02, "SLA 1%", va="bottom", fontsize=8)
     ax2 = ax1.twinx()
-    ax2.plot([i - w/2 for i in x], gb, "s--", color="blue", label="baseline goodput")
-    ax2.plot([i + w/2 for i in x], ga, "o--", color="purple", label="adaptive goodput")
+    ax2.bar([i - w/2 for i in x], gb, w*0.9, color="blue", alpha=.25, label="baseline goodput")
+    ax2.bar([i + w/2 for i in x], ga, w*0.9, color="purple", alpha=.25, label="adaptive goodput")
     ax2.set_ylabel("UDP goodput (Mbps)"); ax2.set_ylim(0, 10)
     ax1.set_xticks(list(x)); ax1.set_xticklabels(labels, rotation=10)
     ax1.set_title("Periodic class: UDP loss and goodput, baseline vs adaptive")
     h1, l1 = ax1.get_legend_handles_labels(); h2, l2 = ax2.get_legend_handles_labels()
-    ax1.legend(h1+h2, l1+l2, fontsize=7, loc="upper center")
+    ax1.legend(h1+h2, l1+l2, fontsize=7, loc="lower left")
     ax1.grid(axis="y", alpha=.3)
     fig.tight_layout(); fig.savefig(graph_dir / "udp-periodic.png", dpi=150); plt.close(fig)
-
 
 def draw_bulk(rows, graph_dir):
     labels = list(SCENARIOS)
@@ -196,8 +199,8 @@ def draw_bulk(rows, graph_dir):
 
 def draw_paths(rows, graph_dir):
     names = []
-    for s in ("bulk-compet", "changing-demand"):
-        case = rows[s]["adaptive"]
+    for sc in ("bulk-compet", "changing-demand"):
+        case = rows[sc]["adaptive"]
         parsed = parse_util(case)
         if not parsed:
             continue
@@ -206,18 +209,17 @@ def draw_paths(rows, graph_dir):
         ax.plot(secs, utilA, label="Path A util", color="tab:red")
         ax.plot(secs, utilB, label="Path B util", color="tab:blue")
         ax.axhline(80, color="black", ls=":", lw=1)
-        ax.text(secs[0], 80, "congest_hi 80%", fontsize=8, va="bottom")
+        ax.text(secs[0], 83, "congest_hi 80%", fontsize=7.5, va="bottom")
         ax.axhline(45, color="gray", ls=":", lw=1)
-        ax.text(secs[0], 45, "congest_lo 45%", fontsize=8, va="bottom")
+        ax.text(secs[0], 41, "congest_lo 45%", fontsize=7.5, va="top")
         ax.set_xlabel("elapsed (s)"); ax.set_ylabel("link utilisation (%)")
-        ax.set_title("Path utilisation: %s (adaptive)" % s)
-        ax.legend(fontsize=8); ax.grid(alpha=.3); ax.set_ylim(0, 105)
+        ax.set_title("Path utilisation: %s (adaptive)" % sc)
+        ax.legend(fontsize=8, loc="lower right"); ax.grid(alpha=.3); ax.set_ylim(0, 105)
         fig.tight_layout()
-        name = "path-utilisation-%s.png" % s.replace("-", "_")
+        name = "path-utilisation-%s.png" % sc.replace("-", "_")
         fig.savefig(graph_dir / name, dpi=150); plt.close(fig)
         names.append(name)
     return names
-
 
 def assessment(rows):
     verdicts = {}
