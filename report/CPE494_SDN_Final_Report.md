@@ -7,9 +7,18 @@
 |---|---|
 | Course | CPE494 Special Topics: Software-Defined Networking |
 | Project | SDN-Application-Aware-Traffic-Management |
-| Team | 3 members |
+| Team | 3 members (see roster below) |
 | Submission | 11 December 2026 |
 | Repository | github.com/Chxtamos/SDN-Application-Aware-Traffic-Management |
+| Group | [group number / name] |
+
+**Group roster** (fill in name + student ID before final submission):
+
+| Role | Name | GitHub | Student ID |
+|---|---|---|---|
+| Member 1 (topology / OVS / QoS) | [name] | [github] | [student ID] |
+| Member 2 (Ryu controller / adaptive) | [name] | [github] | [student ID] |
+| Member 3 (traffic / experiments / results) | [name] | [github] | [student ID] |
 
 ---
 
@@ -75,22 +84,29 @@ subnet (docs/topology.md decision A). ARP proxy answers gateway ARP with the edg
 installed on a single chosen path so the physical loop is never a forwarding loop.
 simple_switch_13 is unsuitable (floods, cannot route across /24).
 
+![System Architecture](docs/architecture-diagram.png)
+
+*Three-layer system architecture with components, data/control flows and tool versions (Issue #19).*
+
 ---
 
 ## 3. Topology, IP and port mapping
 
 Diamond of four OVS switches, two equal paths (docs/topology.md):
 
-    <=== PATH A ===>
-          +---- s2 ----+
-          |            |
-  s1 --+ +-- s4
-          +---- s3 ----+
-    <=== PATH B ===>
+```
+        <=== PATH A ===>
+        +---- s2 ----+
+        |            |
+  s1 --+            +-- s4
+        +---- s3 ----+
+        <=== PATH B ===>
+```
 
 - s1 ingress (sources), s2/s3 transit (A/B), s4 egress (services). OVS, OF1.3, 100 Mbps.
 - Path A = s1-s2-s4, Path B = s1-s3-s4; default A, adaptive moves to B under congestion.
-- Topology diagram: ![topic](docs/topology-diagram.png)
+
+![Topology Diagram](docs/topology-diagram.png)
 
 | Link | Path | Capacity |
 |---|---|---|
@@ -179,6 +195,10 @@ Verified on both Paths A and B and across controller reload.
 | Staff (10.0.20.0/24) | ALLOW | ALLOW (SFTP/FTP) | ALLOW (ro) |
 | Management (10.0.30.0/24) | ALLOW | ALLOW | ALLOW (rw) |
 
+> **L4 enforcement scope.** Access control is applied with OpenFlow L4 (IP/port) match rules.
+> Staff (ro) and Management (rw) both map to the same UDP rule (5000-5100, 161/162) for `iot1`;
+> the read-only vs read-write distinction is a documented role intent, not a distinct L4 data-plane
+> policy, because L7/DPI is out of scope (docs/security-policy.md).
 ---
 
 ## 7. QoS design (Issue #11)
@@ -262,8 +282,29 @@ bulk-compet: switch A -> B (util A=98% B=0%), then B -> A (util A=0% B=0%).
 changing-demand: switch A -> B (util A=96% B=0%) at bulk onset, then B -> A
 (util A=0% B=8%) at release. Baseline cases stay on Path A throughout.
 
-Graphs (issue16-graphs/): https-latency via http-latency.png, udp-periodic.png,
-bulk-throughput.png and path-utilisation-*.png demonstrate the comparisons.
+Graphs (issue16-graphs/): http-latency.png, udp-periodic.png, bulk-throughput.png and
+path-utilisation-*.png demonstrate the comparisons.
+
+![HTTP latency baseline vs adaptive](experiments/evidence/issue16/issue16-graphs/http-latency.png)
+![UDP periodic loss/goodput](experiments/evidence/issue16/issue16-graphs/udp-periodic.png)
+![Bulk throughput](experiments/evidence/issue16/issue16-graphs/bulk-throughput.png)
+![Path utilisation changing-demand adaptive](experiments/evidence/issue16/issue16-graphs/path-utilisation-changing_demand.png)
+![Path utilisation bulk-compet adaptive](experiments/evidence/issue16/issue16-graphs/path-utilisation-bulk_compet.png)
+
+### 9.5 Network observability: directly collected vs calculated indicators
+
+| Indicator | Type | Source |
+|---|---|---|
+| port rx_bytes / tx_bytes / rx_packets | Directly collected | OFPMP_PORT_STATS -> sdn_stats.csv |
+| flow packet_count / byte_count | Directly collected | OFPMP_FLOW_STATS -> sdn_flows.csv |
+| HTTP request status / response_time_ms | Directly collected | traffic/workloads.py http.json |
+| UDP sequence numbers + send/recv timestamps | Directly collected | traffic/workloads.py udp-*.json |
+| TCP sender/receiver bytes, retransmits | Directly collected | iperf3 bulk.json |
+| link util_pct | **Calculated** | (delta_bytes*8)/(delta_t*capacity) |
+| HTTP mean / p95 latency | **Calculated** | distribution of response_time_ms |
+| udp_goodput_bps | **Calculated** | received_payload_bytes / window |
+| packet_loss_pct | **Calculated** | (sent-received)/sent |
+| one-way UDP app delay | **Calculated** | recv.ts - send.ts on shared clock |
 
 ---
 ## 10. Discussion
@@ -271,26 +312,34 @@ bulk-throughput.png and path-utilisation-*.png demonstrate the comparisons.
 ### 10.1 Baseline vs adaptive
 The strongest benefit is under bulk contention: adaptive drops Interactive HTTP mean by
 31% (37.13 -> 25.44 ms) and p95 by 39% (51.22 -> 31.50 ms), putting the worst case under
-the 50 ms SLA, because the controller moves the bulk flow to the idle Path B and keeps
-Interactive on the quiet Path A. With no congestion the two modes are identical
+the 50 ms SLA, because the controller switches a single global path (`current_path`)
+and moves ALL active flows (Interactive, Periodic and Bulk) together from congested
+Path A onto the freshly-empty Path B, where the per-class QoS linux-htb queues
+(Interactive > Periodic > Bulk) start with clean headroom (and the switch forces TCP
+cwnd back-off for bulk, 388 retransmits). With no congestion the two modes are identical
 (20.4 vs 20.4 ms) - nothing to steer, so adaptive adds no cost. Under changing demand
 adaptive yields a better worst case (p95 47.9 -> 29.5 ms); its slightly higher mean
-(25.7 -> 30.2 ms) comes from a single cold-start/transition outlier, with zero request
-failures. This is the expected trade-off: a small transient tail at each switch, repaid
-by a flatter, more predictable worst case.
+(25.7 -> 30.2 ms) comes from ONE cold-start outlier (http.json requests[0] = 1039.6 ms
+at t = 0, before the bulk burst and the path switch), with zero request
+failures. This is the expected trade-off: a cold-start tail plus a small hand-over
+transient, repaid by a flatter, more predictable worst case.
 
 ### 10.2 Fairness and priority
 Under competition, Interactive and Periodic are protected at the expense of Bulk, which is
 the intended priority (Interactive > Periodic > Bulk). Even baseline QoS keeps every class
-inside SLA, so the QoS queues alone do meaningful work. Adaptive adds a second, spatial
-degree of freedom: when one 100 Mbps path saturates, Interactive/Periodic get a private
-path while Bulk takes the other - protection QoS alone cannot provide because it can only
-re-share a single link. This is the concrete justification for the chosen Hybrid design.
+inside SLA, so the QoS queues alone do meaningful work. Adaptive adds a second path as a
+degree of freedom: when one 100 Mbps path saturates, ALL classes move together onto the
+other freshly-empty path, where the per-class QoS queues start with clean headroom. QoS
+alone can only re-share a single link; adaptive lets the pipe recover by abandoning a
+congested queue for a fresh one. The controller does not split classes across paths;
+per-class differentiation comes from the QoS queues on the active path.
 
 ### 10.3 Cost and stability of the hand-over
-The path-switch transient costs a few hundred ms (flow re-install + cooldown), visible as
-a bounded tail in HTTP (max ~1.04 s, 0 failures, ~0.05% loss) and a burst of TCP
-retransmissions absorbed by the elastic Bulk class. Hysteresis (80/45%), a 3-sample
+The hand-over transient (flow re-install + cooldown) costs a few hundred ms and causes
+a burst of bulk TCP retransmissions (7 -> 388 in bulk-compet) absorbed by the elastic
+Bulk class. The changing-demand HTTP max (~1.04 s) is NOT at the switch: it is
+http.json requests[0] at t = 0 (cold-start TCP SYN / ARP PacketIn); latency across the
+actual A -> B switch was 19-30.7 ms. Hysteresis (80/45%), a 3-sample
 requirement and a 10 s cooldown prevent oscillation: each adaptive run makes exactly one
 A->B transition and one B->A recovery.
 
@@ -300,7 +349,11 @@ exact retransmit counts are environment-specific; the relative baseline-vs-adapt
 behaviour is the finding. Each scenario:mode was run once in a single pass suite (Issue
 #15); more runs would strengthen statistics. HTTP response time bundles service handling
 with network delay (not a pure one-way delay). Access policy is verified but not
-stress-tested at controller-reload boundaries in the final evaluation.
+stress-tested at controller-reload boundaries in the final evaluation. Per-class path
+splitting - steering only the Bulk class onto a separate path - is a possible design
+extension but is not implemented: the controller moves ALL active flows together on a
+single global path and relies on the per-class QoS queues for differentiation (documented
+as a design trade-off / future work).
 
 ---
 ## 11. Reproducibility

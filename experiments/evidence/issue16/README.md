@@ -34,21 +34,25 @@ path steering:
 
 - **Interactive latency under bulk contention.** The clearest win is in
   bulk-compet: adaptive drops HTTP mean by 31.5% (37.13 -> 25.44 ms) and p95 by
-  (51.22 -> 31.50 ms, below the 50 ms SLA) because it moves bulk to the idle
-  Path B and keeps Interactive on the quiet Path A. Baseline keeps everything on
-  the congested Path A.
+  (51.22 -> 31.50 ms, below the 50 ms SLA). The controller switches a single
+  global path (`current_path`) and moves ALL active flows (Interactive, Periodic
+  and Bulk) together from congested Path A onto the freshly-empty Path B, then the
+  per-class QoS linux-htb queues (Interactive > Periodic > Bulk) take over on the
+  new path with clean headroom; the switch also forces TCP cwnd back-off for bulk
+  (388 retransmits). Baseline keeps all classes on the congested Path A.
 - **Demand that changes over time.** In changing-demand adaptive mean is a little
   higher (25.68 -> 30.24 ms) but p95 is far better (47.90 -> 29.46 ms). The mean is
-  raised by a single cold-start/transition outlier (max 1039 ms on the first
-  adaptive request during the path change); 0 requests failed and p95 - the
-  SLA-relevant statistic - is well below baseline and inside SLA. This is the
-  classic adaptive trade-off: a small transient tail cost at the hand-over,
-  repaid by a flatter, more predictable worst case.
+  raised by one cold-start outlier: http.json requests[0] is 1039.6 ms at t = 0
+  (cold-start TCP SYN / ARP PacketIn, before the bulk burst starts at ~8 s and
+  before the path switch at ~18 s). Latency during the actual A -> B switch was
+  19.0-30.7 ms. 0 requests failed and p95 (the SLA-relevant statistic) is well below
+  baseline and inside SLA.
 - **Bulk throughput** stays high in both modes (~87-96 Mbps sender). Adaptive bulk
-  rises in changing-demand (89.9 -> 95.0 Mbps) because the burst runs on its own
-  path until release. There is a small bulk cost during hand-over (TCP retransmits
-  7 -> 388 in bulk-compet) while flows re-install on the new path - an accepted,
-  brief cost for the elastic Bulk class.
+  rises in changing-demand (89.9 -> 95.0 Mbps) because after the load moves to the
+  fresh Path B the elastic bulk regains headroom until demand is released. There is
+  a small bulk cost during the hand-over (TCP retransmits 7 -> 388 in bulk-compet)
+  while all flows re-install on the new path - an accepted, brief cost for the
+  elastic Bulk class.
 - **Periodic fidelity.** UDP telemetry stays ~7.6 Mbps (>= 5 Mbps SLA) and <= 0.16%
   loss (<= 1% SLA) in every run. Adaptive shows marginally higher loss in
   bulk-compet (0.042% -> 0.157%) - the transient at the switch - but is two orders
@@ -59,22 +63,26 @@ path steering:
 
 - Under contention (bulk-compet, changing-demand) Interactive and Periodic are
   protected at the expense of Bulk - the intended priority order
-  (Interactive > Periodic > Bulk). Even in baseline, QoS queues keep all classes
-  inside SLA, confirming QoS alone does meaningful work.
-- Adaptive adds the **second, spatial** degree of freedom: when one 100 Mbps path
-  saturates, adaptive gives Interactive/Periodic a private path while Bulk takes
-  the other, so Interactive/Periodic are further protected than QoS alone could
-  guarantee (QoS can only re-share one link; it cannot create a second). This is
-  the concrete justification for the "Hybrid = Adaptive + QoS" decision.
+  (Interactive > Periodic > Bulk). Even in baseline, the QoS queues keep all
+  classes inside SLA, confirming QoS alone does meaningful work.
+- Adaptive adds a **second path** as a degree of freedom: when one 100 Mbps path
+  saturates, ALL classes move together onto the other freshly-empty path, where
+  the per-class QoS queues (Interactive > Periodic > Bulk) start with clean
+  headroom. QoS alone can only re-share a single link; adaptive lets the whole
+  pipe recover by abandoning a congested queue for a fresh one. The controller
+  does NOT split classes across paths - it steers every flow together, and per-class
+  differentiation comes from the QoS queues on the active path. Steering only Bulk
+  to a separate path is documented under Limitations / Future Work as a design
+  trade-off not implemented in this snapshot.
 
 ## 5. Errors and limitations
 
-- **Tail outliers at hand-over.** The path change takes a few hundred ms
-  (flow re-install + cooldown). Traffic in flight can see one long tail sample
-  (adaptive-changing-demand HTTP max ~1.04 s). It is bounded, rare (0 failures,
-  ~0.05% loss) and confined to the transition; steady state is better than
-  baseline. If < 50 ms *max* (not p95) were required, cooldown/re-install would
-  need tightening - out of the frozen p95-based SLA.
+- **Cold-start and hand-over outliers.** The changing-demand adaptive HTTP max
+  (~1.04 s) is http.json requests[0] at t = 0 (cold-start TCP SYN / ARP PacketIn),
+  not the path switch; latency across the actual A -> B switch was 19-30.7 ms. The
+  hand-over itself (flow re-install + cooldown) adds a few hundred ms and a burst of
+  bulk TCP retransmits absorbed by the elastic Bulk class. 0 failures and ~0.05% loss,
+  steady state well inside SLA. Per-class path splitting is left as Future Work.
 - **Simulation on Mininet** adds CPU/TC overhead; 100 Mbps is emulated, so
   absolute latencies and exact retransmit counts are environment-specific. The
   relative baseline-vs-adaptive behaviour is the conclusion, and is repeatable.
@@ -96,6 +104,6 @@ ADAPTIVE lines in each controller.stderr.txt). No ACL violation on either path
 The data supports the design: adaptive routing gives a material latency win for
 Interactive under bulk contention and a clearly better worst-case (p95) under
 changing demand, for a small bounded hand-over cost paid mostly by the elastic
-Bulk class - exactly the SLA priority. QoS provides the per-link backstop;
-adaptive adds the second path so application-aware traffic management is shown
-spatially, not just per-queue.
+Bulk class - exactly the SLA priority. QoS provides the per-link backstop on the
+active path; adaptive adds a second path so a congested pipe can be abandoned for
+a fresh one, demonstrating application-aware traffic management.
