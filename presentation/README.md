@@ -20,7 +20,7 @@ Final submission deliverables for **Group: Application-Aware Traffic Management*
 - `monitoring/` (monitoring & QoS module notes)
 - `experiments/` (harness, `eval_issue15` runner, `analyze_issue16`, integration, evidence `issue11..issue16`)
 - `report/` (final report PDF + markdown source + generator)
-- `presentation/` (this README, `slides.md`, and `CPE494_SDN_Slides.pdf`)
+- `presentation/` (this README and `CPE494_SDN_Slides.pdf`)
 - `tests/` (unit tests)
 
 See `experiments/README.md` for live reproduction commands.
