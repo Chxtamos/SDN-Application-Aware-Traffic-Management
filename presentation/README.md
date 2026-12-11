@@ -4,7 +4,7 @@ Final submission deliverables for **Group: Application-Aware Traffic Management*
 
 - **Slides**: `presentation/CPE494_SDN_Slides.pdf` (presentation slide deck).
 - **Video Presentation**: 12–15 minute recording covering the problem, architecture, design decisions, working demo, and experimental results with all 3 members participating.
-  - YouTube link: *Pending upload (will be added once recording is published).*
+  - YouTube link: [Watch Presentation Video on YouTube](https://youtu.be/xyIfdLyGMZw) (`https://youtu.be/xyIfdLyGMZw`)
 
 ## Team Members
 - **Member 1 (topology / OVS / QoS):** Chartanat Upthaipiboon ([GitHub](https://github.com/Chxtamos))
