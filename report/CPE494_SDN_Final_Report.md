@@ -10,15 +10,15 @@
 | Team | 3 members (see roster below) |
 | Submission | 11 December 2026 |
 | Repository | github.com/Chxtamos/SDN-Application-Aware-Traffic-Management |
-| Group | [group number / name] |
+| Group | Application-Aware Traffic Management |
 
-**Group roster** (fill in name + student ID before final submission):
+**Group roster:**
 
-| Role | Name | GitHub | Student ID |
-|---|---|---|---|
-| Member 1 (topology / OVS / QoS) | [name] | [github] | [student ID] |
-| Member 2 (Ryu controller / adaptive) | [name] | [github] | [student ID] |
-| Member 3 (traffic / experiments / results) | [name] | [github] | [student ID] |
+| Role | Name | GitHub |
+|---|---|---|
+| Member 1 (topology / OVS / QoS) | Chartanat Upthaipiboon | https://github.com/Chxtamos |
+| Member 2 (Ryu controller / adaptive) | Sirikorn Khunnimit | https://github.com/chaproi |
+| Member 3 (traffic / experiments / results) | Tanboon Teawsawat | https://github.com/Tanaboonnnnn |
 
 ---
 
